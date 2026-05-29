@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>カード予算メモ</title>
+  <style>
+    :root {
+      --bg: #f7f6f1;
+      --panel: #ffffff;
+      --ink: #1f2933;
+      --muted: #6b7280;
+      --line: #dedbd2;
+      --accent: #2f6f63;
+      --accent-soft: #dbeee8;
+      --warn: #b7791f;
+      --danger: #b42318;
+      --danger-soft: #fce8e6;
+      --shadow: 0 12px 28px rgba(31, 41, 51, .08);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      letter-spacing: 0;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1080px, 100%);
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.25;
+    }
+
+    .month {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    input, select {
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card, .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .card {
+      padding: 14px;
+      min-height: 146px;
+      display: grid;
+      align-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .remaining {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .spent {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .bar {
+      height: 9px;
+      border-radius: 999px;
+      background: #ece8dd;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+    }
+
+    .card.warn .bar span { background: var(--warn); }
+    .card.danger .bar span { background: var(--danger); }
+    .card.danger .remaining { color: var(--danger); }
+
+    .panel {
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .form {
+      display: grid;
+      grid-template-columns: 160px 140px 1fr 112px;
+      gap: 10px;
+      align-items: end;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .primary, .ghost, .danger-button {
+      min-height: 42px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 0 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .primary {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+    }
+
+    .ghost {
+      background: #fff;
+      border-color: var(--line);
+      color: var(--ink);
+    }
+
+    .danger-button {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .budget-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 14px;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 700;
+      background: #fbfaf7;
+    }
+
+    td.amount, th.amount {
+      text-align: right;
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 24px 8px;
+    }
+
+    .delete {
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .form, .budget-row { grid-template-columns: 1fr 1fr; }
+      .form label:nth-child(3) { grid-column: 1 / -1; }
+      .primary { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 560px) {
+      .app { padding: 14px; }
+      header { grid-template-columns: 1fr; }
+      h1 { font-size: 22px; }
+      .grid, .form, .budget-row { grid-template-columns: 1fr; }
+      .card { min-height: 126px; }
+      table { font-size: 13px; }
+      th:nth-child(4), td:nth-child(4) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>カード予算メモ</h1>
+      <label class="month">
+        対象月
+        <input id="monthInput" type="month">
+      </label>
+    </header>
+
+    <section class="grid" id="summary"></section>
+
+    <section class="panel">
+      <form class="form" id="entryForm">
+        <label>
+          項目
+          <select id="categoryInput"></select>
+        </label>
+        <label>
+          金額
+          <input id="amountInput" type="number" inputmode="numeric" min="1" step="1" placeholder="1200" required>
+        </label>
+        <label>
+          メモ
+          <input id="memoInput" type="text" placeholder="ラップ、差し入れなど">
+        </label>
+        <button class="primary" type="submit">追加</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="budget-row" id="budgetInputs"></div>
+      <div class="toolbar">
+        <button class="ghost" id="exportButton" type="button">CSV</button>
+        <button class="danger-button" id="clearButton" type="button">今月分を消す</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 92px;">日付</th>
+            <th style="width: 130px;">項目</th>
+            <th class="amount" style="width: 112px;">金額</th>
+            <th>メモ</th>
+            <th style="width: 48px;"></th>
+          </tr>
+        </thead>
+        <tbody id="entryRows"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const categories = [
+      { id: "entertainment", name: "交際費", budget: 10000 },
+      { id: "supplies", name: "消耗品", budget: 20000 },
+      { id: "research", name: "研究開発・書籍", budget: 5000 },
+      { id: "misc", name: "雑費", budget: 5000 },
+    ];
+
+    const storageKey = "rakuten-card-budget-v1";
+    const yen = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY", maximumFractionDigits: 0 });
+    const today = new Date();
+    const defaultMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
+
+    const state = loadState();
+    const monthInput = document.querySelector("#monthInput");
+    const categoryInput = document.querySelector("#categoryInput");
+    const amountInput = document.querySelector("#amountInput");
+    const memoInput = document.querySelector("#memoInput");
+    const summary = document.querySelector("#summary");
+    const budgetInputs = document.querySelector("#budgetInputs");
+    const entryRows = document.querySelector("#entryRows");
+
+    monthInput.value = state.currentMonth || defaultMonth;
+    categoryInput.innerHTML = categories.map((category) => `<option value="${category.id}">${category.name}</option>`).join("");
+
+    render();
+
+    document.querySelector("#entryForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const amount = Number(amountInput.value);
+      if (!amount || amount < 1) return;
+      const month = monthInput.value;
+      state.entries.push({
+        id: crypto.randomUUID(),
+        date: new Date().toISOString().slice(0, 10),
+        month,
+        category: categoryInput.value,
+        amount,
+        memo: memoInput.value.trim(),
+      });
+      amountInput.value = "";
+      memoInput.value = "";
+      saveState();
+      render();
+      amountInput.focus();
+    });
+
+    monthInput.addEventListener("change", () => {
+      state.currentMonth = monthInput.value;
+      saveState();
+      render();
+    });
+
+    document.querySelector("#clearButton").addEventListener("click", () => {
+      if (!confirm(`${monthInput.value} の記録を消しますか？`)) return;
+      state.entries = state.entries.filter((entry) => entry.month !== monthInput.value);
+      saveState();
+      render();
+    });
+
+    document.querySelector("#exportButton").addEventListener("click", () => {
+      const rows = entriesForMonth().map((entry) => [
+        entry.date,
+        categoryName(entry.category),
+        entry.amount,
+        entry.memo,
+      ]);
+      const csv = [["日付", "項目", "金額", "メモ"], ...rows]
+        .map((row) => row.map(csvCell).join(","))
+        .join("\n");
+      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `card-budget-${monthInput.value}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function render() {
+      const month = monthInput.value;
+      const entries = entriesForMonth();
+      const totals = Object.fromEntries(categories.map((category) => [category.id, 0]));
+      for (const entry of entries) totals[entry.category] += entry.amount;
+
+      summary.innerHTML = categories.map((category) => {
+        const budget = getBudget(month, category.id);
+        const spent = totals[category.id] || 0;
+        const remaining = budget - spent;
+        const ratio = budget ? Math.min(spent / budget, 1) : 1;
+        const tone = spent > budget ? "danger" : spent >= budget * .8 ? "warn" : "";
+        return `
+          <article class="card ${tone}">
+            <div class="card-title">
+              <strong>${category.name}</strong>
+              <span>${yen.format(budget)}</span>
+            </div>
+            <div>
+              <div class="remaining">${yen.format(remaining)}</div>
+              <div class="spent">使用 ${yen.format(spent)}</div>
+            </div>
+            <div class="bar"><span style="width: ${ratio * 100}%"></span></div>
+          </article>
+        `;
+      }).join("");
+
+      budgetInputs.innerHTML = categories.map((category) => `
+        <label>
+          ${category.name}
+          <input data-budget="${category.id}" type="number" inputmode="numeric" min="0" step="100" value="${getBudget(month, category.id)}">
+        </label>
+      `).join("") + `<button class="ghost" id="saveBudgetButton" type="button">予算を保存</button>`;
+
+      document.querySelector("#saveBudgetButton").addEventListener("click", () => {
+        document.querySelectorAll("[data-budget]").forEach((input) => {
+          setBudget(month, input.dataset.budget, Number(input.value) || 0);
+        });
+        saveState();
+        render();
+      });
+
+      entryRows.innerHTML = entries.length
+        ? entries.slice().reverse().map((entry) => `
+          <tr>
+            <td>${entry.date.slice(5).replace("-", "/")}</td>
+            <td>${categoryName(entry.category)}</td>
+            <td class="amount">${yen.format(entry.amount)}</td>
+            <td>${escapeHtml(entry.memo)}</td>
+            <td><button class="delete" type="button" data-delete="${entry.id}" aria-label="削除">×</button></td>
+          </tr>
+        `).join("")
+        : `<tr><td class="empty" colspan="5">今月の記録はまだありません</td></tr>`;
+
+      document.querySelectorAll("[data-delete]").forEach((button) => {
+        button.addEventListener("click", () => {
+          state.entries = state.entries.filter((entry) => entry.id !== button.dataset.delete);
+          saveState();
+          render();
+        });
+      });
+    }
+
+    function entriesForMonth() {
+      return state.entries.filter((entry) => entry.month === monthInput.value);
+    }
+
+    function getBudget(month, categoryId) {
+      return state.budgets?.[month]?.[categoryId] ?? categories.find((category) => category.id === categoryId).budget;
+    }
+
+    function setBudget(month, categoryId, value) {
+      state.budgets[month] ||= {};
+      state.budgets[month][categoryId] = value;
+    }
+
+    function categoryName(categoryId) {
+      return categories.find((category) => category.id === categoryId)?.name || categoryId;
+    }
+
+    function loadState() {
+      const fallback = { currentMonth: defaultMonth, budgets: {}, entries: [] };
+      try {
+        return { ...fallback, ...JSON.parse(localStorage.getItem(storageKey) || "{}") };
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+
+    function csvCell(value) {
+      return `"${String(value ?? "").replaceAll('"', '""')}"`;
+    }
+
+    function escapeHtml(value) {
+      return String(value || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+  </script>
+</body>
+</html>
+
+# カード予算メモ
+
+楽天カードで使った金額を、freeeに反映される前に仮記録するための小さなアプリです。
+
+## 管理する項目
+
+- 交際費: 10,000円
+- 消耗品: 20,000円
+- 研究開発・書籍: 5,000円
+- 雑費: 5,000円
+
+予算額はアプリ内で月ごとに変更できます。
+
+## 使い方
+
+1. 楽天カードを使ったら、すぐに項目・金額・メモを入力します。
+2. 各項目の残額を見ながら、月の予算を守ります。
+3. 月末やfreee確認時に、必要ならCSVを出力します。
+
+記録はブラウザの `localStorage` に保存されます。同じブラウザでは残りますが、別端末や別ブラウザには自動同期されません。
+
+## GitHub Pagesで公開する
+
+1. GitHubで新しいリポジトリを作ります。
+2. このフォルダの中身をリポジトリにアップロードします。
+3. GitHubの `Settings` → `Pages` を開きます。
+4. `Deploy from a branch` を選び、`main` ブランチの `/root` を指定します。
+5. 表示されたURLをスマホで開いて、ホーム画面に追加すると使いやすいです。
+
